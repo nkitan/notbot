@@ -38,6 +38,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self._send(302, b"", extra={"Location": "/plain"})
         elif self.path == "/redirect-file":
             self._send(302, b"", extra={"Location": "file:///etc/passwd"})
+        elif self.path == "/redirect-ftp":
+            self._send(302, b"", extra={"Location": "ftp://example.com/page"})
         elif self.path == "/missing":
             self._send(404, b"nope")
         elif self.path == "/large":
@@ -102,6 +104,13 @@ class NotbotTests(unittest.TestCase):
         self.assertEqual(out, "")
         self.assertIn("not allowed", err)
         self.assertIn("file:///", err)
+
+    def test_blocks_redirect_to_ftp_scheme(self):
+        code, out, err = self.run_main([self.base + "/redirect-ftp"])
+        self.assertEqual(code, 1)
+        self.assertEqual(out, "")
+        self.assertIn("refusing redirect", err)
+        self.assertIn("ftp", err)
 
     def test_http_error_returns_one(self):
         code, out, err = self.run_main([self.base + "/missing"])
